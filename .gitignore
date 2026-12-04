@@ -1,0 +1,7 @@
+node_modules/
+inventory.live.json
+inventory.live.json.tmp
+*.log
+.env
+.env.*
+.DS_Store

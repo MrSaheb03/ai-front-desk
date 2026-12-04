@@ -1,0 +1,9 @@
+{
+  "name": "ai-front-desk-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun server.js",
+    "check": "bun demo.js"
+  }
+}

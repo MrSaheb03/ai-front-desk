@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI front desk · River Rocks Adventure</title>
+<style>
+  :root{
+    --paper:#f6f4ef; --card:#fffefb; --ink:#1c1a17; --muted:#6d675e;
+    --line:#e2ddd4; --accent:#b4462a; --good:#2f6b4f; --warn:#a9611a; --bad:#a32d2d;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--paper); color:var(--ink);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1240px;margin:0 auto;padding:22px 22px 40px}
+  header.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .brand{display:flex;gap:12px;align-items:center}
+  .mark{width:40px;height:40px;border-radius:11px;background:var(--ink);color:#f6f4ef;display:grid;place-items:center;font-weight:700;font-size:15px;letter-spacing:.5px}
+  h1{font-size:17px;margin:0;letter-spacing:-.01em}
+  .sub{font-size:12.5px;color:var(--muted)}
+  .top-right{display:flex;align-items:center;gap:10px}
+  .badge{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--line);background:var(--card);color:var(--muted);padding:5px 9px;border-radius:999px}
+  .badge.live{border-color:#cfe0d5;color:var(--good);background:#f2f8f4}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--good);margin-right:6px;vertical-align:1px}
+  button{font:inherit;cursor:pointer}
+  .ghost{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:9px;padding:7px 12px;font-size:13px}
+  .ghost:hover{color:var(--ink);border-color:#cfc8bc}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+  @media (max-width:960px){.grid{grid-template-columns:1fr}}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 0 rgba(28,26,23,.03)}
+  .panel-head{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .panel-head h2{font-size:13.5px;margin:0;letter-spacing:.01em}
+  .panel-head .tiny{font-size:11.5px;color:var(--muted);font-family:var(--mono)}
+
+  /* call */
+  .callbar{padding:11px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);background:#fbfaf6}
+  .pulse{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(47,107,79,.5);animation:p 2s infinite}
+  @keyframes p{70%{box-shadow:0 0 0 7px rgba(47,107,79,0)}100%{box-shadow:0 0 0 0 rgba(47,107,79,0)}}
+  .callbar b{color:var(--ink);font-weight:600}
+
+  .log{height:430px;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+  .msg{max-width:88%;font-size:14px}
+  .msg .who{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px}
+  .msg.user{align-self:flex-end;text-align:right}
+  .bubble{padding:10px 13px;border-radius:12px;display:inline-block;text-align:left}
+  .msg.agent .bubble{background:#f3f0e9;border:1px solid #e8e3d9}
+  .msg.user .bubble{background:var(--ink);color:#f8f6f1;border:1px solid var(--ink)}
+  .trace{margin-top:8px;border:1px dashed #ded8cc;border-radius:10px;background:#fbfaf5;padding:9px 11px;font-size:12.5px}
+  .trace .th{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .step{display:flex;gap:8px;padding:3px 0;align-items:baseline}
+  .step .lbl{flex:0 0 108px;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:#8a8377}
+  .step .det{flex:1;color:#4a453d}
+  .step.warn .det{color:var(--warn)}
+  .step.ok .det{color:var(--good)}
+  .step .det b{font-weight:600;color:var(--ink)}
+
+  .composer{border-top:1px solid var(--line);padding:12px 14px;display:flex;gap:8px;background:#fbfaf6;border-radius:0 0 14px 14px}
+  .composer input{flex:1;font:inherit;font-size:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);outline:none}
+  .composer input:focus{border-color:#c3bbac;box-shadow:0 0 0 3px rgba(180,70,42,.08)}
+  .composer button.primary{background:var(--ink);color:#f8f6f1;border:1px solid var(--ink);border-radius:10px;padding:0 16px;font-size:13.5px}
+  .composer button.primary:disabled{opacity:.5;cursor:default}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;padding:0 14px 12px;background:#fbfaf6}
+  .chip{font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;color:#4f4a42}
+  .chip:hover{border-color:#c3bbac;color:var(--ink)}
+
+  /* board */
+  .dates{display:flex;gap:6px;padding:12px 14px 0;flex-wrap:wrap}
+  .datebtn{font-size:12px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 9px;color:var(--muted);line-height:1.2}
+  .datebtn b{display:block;font-size:11px;font-weight:600;color:var(--ink)}
+  .datebtn.on{background:var(--ink);border-color:var(--ink);color:#ded8cc}
+  .datebtn.on b{color:#fff}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;font-weight:600;padding:9px 8px;border-bottom:1px solid var(--line)}
+  td{padding:9px 8px;border-bottom:1px solid #efebe2;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .tblwrap{padding:10px 8px 6px;max-height:330px;overflow-y:auto}
+  .act{font-weight:500}
+  .act small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}
+  .seats{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+  .bar{height:5px;border-radius:3px;background:#ece7dd;margin-top:4px;overflow:hidden;width:78px}
+  .bar i{display:block;height:100%;background:var(--good)}
+  .bar i.mid{background:var(--warn)}
+  .bar i.low{background:var(--bad)}
+  .price{font-family:var(--mono);font-size:12.5px;white-space:nowrap;color:#4a453d}
+  tr.flash{animation:flash 1.6s ease-out}
+  @keyframes flash{0%{background:#e8f2ea}100%{background:transparent}}
+  tr.gone{opacity:.45}
+  .bookings{padding:12px;max-height:260px;overflow-y:auto}
+  .bk{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:8px 6px;border-bottom:1px dotted #e8e3d9}
+  .bk:last-child{border-bottom:none}
+  .bk .id{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  .bk .amt{font-family:var(--mono);font-size:12.5px;color:var(--good);white-space:nowrap}
+  .empty{color:var(--muted);font-size:12.5px;padding:14px 8px;text-align:center}
+  .foot{padding:9px 14px 12px;border-top:1px solid var(--line);color:var(--muted);font-size:11.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .kbd{font-family:var(--mono);font-size:11px;background:#f1ede4;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+  .note{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark">RR</div>
+      <div>
+        <h1 id="opname">River Rocks Adventure</h1>
+        <div class="sub" id="opline">Rishikesh · live seat inventory · AI front desk demo</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="badge live"><span class="dot"></span>inventory connected</span>
+      <button class="ghost" id="reset">Reset demo</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- CALL -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Inbound call</h2>
+        <span class="tiny" id="callid">+91 98••• 42118 · 09:41</span>
+      </div>
+      <div class="callbar"><span class="pulse"></span><b>AI answered</b> · ring 1 · Hindi / English · recording on</div>
+      <div class="log" id="log"></div>
+      <div class="chips" id="chips"></div>
+      <div class="composer">
+        <input id="input" autocomplete="off" placeholder="Type what the caller says…" />
+        <button class="primary" id="send">Send</button>
+      </div>
+    </section>
+
+    <!-- BOARD -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Live inventory</h2>
+        <span class="tiny" id="boardstamp">seats left</span>
+      </div>
+      <div class="dates" id="dates"></div>
+      <div class="tblwrap">
+        <table>
+          <thead>
+            <tr><th>Run</th><th>Seats</th><th>Price</th></tr>
+          </thead>
+          <tbody id="slots"></tbody>
+        </table>
+      </div>
+      <div class="panel-head" style="border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+        <h2>Bookings written back</h2>
+        <span class="tiny" id="bkcount">0</span>
+      </div>
+      <div class="bookings" id="bookings"><div class="empty">No bookings yet — confirm a quote to see the seat come off the shelf.</div></div>
+      <div class="foot">
+        <span>Mock of the OkGhumo write-back: seat count, booking row, token amount.</span>
+        <span><span class="kbd">Enter</span> to send</span>
+      </div>
+    </section>
+  </div>
+  <p class="note">Language layer is a deterministic stand-in for the voice model, and replies follow the caller's language (English or Hinglish). Availability, pricing and the inventory write are the real logic.</p>
+</div>
+
+<script>
+const sessionId = "demo-" + Math.random().toString(36).slice(2, 9);
+let state = null;
+let selectedDate = null;
+let busy = false;
+
+const $ = (id) => document.getElementById(id);
+const money = (n) => "₹" + Number(n).toLocaleString("en-IN");
+const timeLabel = (t) => {
+  const h = Number(t.slice(0, 2));
+  const s = h >= 12 ? "PM" : "AM";
+  const hh = h % 12 === 0 ? 12 : h % 12;
+  return hh + ":" + t.slice(3) + " " + s;
+};
+const dayLabel = (iso) =>
+  new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+
+function addMsg(role, text, steps) {
+  const el = document.createElement("div");
+  el.className = "msg " + role;
+  const who = role === "user" ? "Caller" : "AI front desk";
+  let html = '<div class="who">' + who + '</div><div class="bubble">' + escapeHtml(text) + "</div>";
+  if (steps && steps.length) {
+    html += '<div class="trace"><div class="th">what it did</div>';
+    for (const s of steps) {
+      html += '<div class="step ' + (s.tone || "") + '"><span class="lbl">' + escapeHtml(s.label) + '</span><span class="det">' + escapeHtml(s.detail) + "</span></div>";
+    }
+    html += "</div>";
+  }
+  el.innerHTML = html;
+  $("log").appendChild(el);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+function renderDates() {
+  const box = $("dates");
+  box.innerHTML = "";
+  state.dates.forEach((d) => {
+    const b = document.createElement("button");
+    b.className = "datebtn" + (d === selectedDate ? " on" : "");
+    b.innerHTML = "<b>" + dayLabel(d).split(",")[0] + "</b>" + dayLabel(d).split(", ").slice(1).join(", ");
+    b.onclick = () => { selectedDate = d; renderDates(); renderSlots(); };
+    box.appendChild(b);
+  });
+}
+
+function renderSlots(flashIds = []) {
+  const body = $("slots");
+  body.innerHTML = "";
+  const rows = state.slots.filter((s) => s.date === selectedDate);
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="3" class="empty">No runs on this day.</td></tr>';
+    return;
+  }
+  for (const s of rows) {
+    const act = state.activities.find((a) => a.id === s.activityId);
+    const pct = s.capacity ? s.seatsLeft / s.capacity : 0;
+    const cls = pct <= 0.15 ? "low" : pct <= 0.45 ? "mid" : "";
+    const tr = document.createElement("tr");
+    if (s.seatsLeft === 0) tr.className = "gone";
+    if (flashIds.includes(s.id)) tr.className += " flash";
+    tr.innerHTML =
+      '<td class="act">' + escapeHtml(act ? act.name : s.activityId) + "<small>" + timeLabel(s.time) + " · " + escapeHtml(act ? act.detail : "") + "</small></td>" +
+      '<td><span class="seats">' + s.seatsLeft + " / " + s.capacity + '</span><div class="bar"><i class="' + cls + '" style="width:' + Math.round(pct * 100) + '%"></i></div></td>' +
+      '<td class="price">' + money(s.price) + "</td>";
+    body.appendChild(tr);
+  }
+  const open = rows.reduce((n, s) => n + s.seatsLeft, 0);
+  $("boardstamp").textContent = dayLabel(selectedDate) + " · " + open + " seats open";
+}
+
+function renderBookings() {
+  const box = $("bookings");
+  $("bkcount").textContent = state.bookings.length + " total";
+  if (!state.bookings.length) {
+    box.innerHTML = '<div class="empty">No bookings yet — confirm a quote to see the seat come off the shelf.</div>';
+    return;
+  }
+  box.innerHTML = state.bookings
+    .map((b) => {
+      const act = state.activities.find((a) => a.id === b.activityId);
+      return '<div class="bk"><div><span class="id">' + b.id + "</span> · " + escapeHtml(act ? act.name : b.activityId) +
+        "<br><span class=\"id\">" + dayLabel(b.date) + " " + timeLabel(b.time) + " · " + b.pax + " pax · token " + money(b.token) + "</span></div>" +
+        '<span class="amt">' + money(b.total) + "</span></div>";
+    })
+    .join("");
+}
+
+function applyState(next, flashIds) {
+  state = next;
+  if (!selectedDate || !state.dates.includes(selectedDate)) selectedDate = state.dates[0];
+  renderDates();
+  renderSlots(flashIds || []);
+  renderBookings();
+}
+
+async function boot() {
+  const res = await fetch("/api/state");
+  const data = await res.json();
+  applyState(data.state);
+  $("opname").textContent = data.state.operator.name;
+  $("opline").textContent = data.state.operator.city + " · " + data.state.operator.line + " · live seat inventory";
+  addMsg("agent", data.state.greeting);
+}
+
+async function send(text) {
+  if (busy || !text.trim()) return;
+  busy = true;
+  $("send").disabled = true;
+  addMsg("user", text);
+  try {
+    const res = await fetch("/api/message", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ sessionId, text }),
+    });
+    const data = await res.json();
+    if (data.error) {
+      addMsg("agent", "Sorry, I didn't catch that — could you say it again?");
+    } else {
+      addMsg("agent", data.reply, data.steps);
+      if (data.booking) selectedDate = data.booking.date;
+      applyState(data.state, data.changed);
+    }
+  } catch (e) {
+    addMsg("agent", "Connection to the desk dropped. Try again.");
+  } finally {
+    busy = false;
+    $("send").disabled = false;
+    $("input").focus();
+  }
+}
+
+const EXAMPLES = [
+  "4 people for rafting tomorrow morning",
+  "2 bungy jumps today at 12",
+  "kal ke liye 6 log, 26 km rafting",
+  "haan, book kar do",
+];
+
+function renderChips() {
+  const box = $("chips");
+  box.innerHTML = "";
+  EXAMPLES.forEach((ex) => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = ex;
+    b.onclick = () => send(ex);
+    box.appendChild(b);
+  });
+}
+
+$("send").onclick = () => { const t = $("input").value; $("input").value = ""; send(t); };
+$("input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { const t = $("input").value; $("input").value = ""; send(t); }
+});
+$("reset").onclick = async () => {
+  const res = await fetch("/api/reset", { method: "POST" });
+  const data = await res.json();
+  selectedDate = null;
+  $("log").innerHTML = "";
+  applyState(data.state);
+  addMsg("agent", data.state.greeting);
+  $("input").focus();
+};
+
+renderChips();
+boot();
+</script>
+</body>
+</html>
